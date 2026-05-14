@@ -49,4 +49,4 @@ eureka:
 
 app:
   jwt:
-    secret: myMonolithSecretKeyThatShouldBeExternalizedInMicroservices2024FoodDelivery!
+    secret: ${JWT_SECRET:dev-jwt-secret-local-only-do-not-use-in-production}

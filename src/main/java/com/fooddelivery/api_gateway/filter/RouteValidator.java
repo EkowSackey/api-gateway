@@ -13,8 +13,8 @@ public class RouteValidator {
             "/api/auth/register",
             "/api/auth/login",
             "/api/restaurants/search",
-            "/api/restaurants/",
-            "/api/menu-items/",
+            "/api/restaurants",
+            "/api/menu-items",
             "/eureka"
     );
 

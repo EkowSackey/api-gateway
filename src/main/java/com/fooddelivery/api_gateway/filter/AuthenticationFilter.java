@@ -27,25 +27,29 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
     @Override
     public GatewayFilter apply(Config config) {
         return ((exchange, chain) -> {
-            if (validator.isSecured.test(exchange.getRequest())) {
-                // Check if header contains token
-                if (!exchange.getRequest().getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+            // Always strip the internal service token — clients must never be able to
+            // inject ROLE_SERVICE privileges by sending this header through the gateway.
+            ServerHttpRequest strippedRequest = exchange.getRequest().mutate()
+                    .headers(headers -> headers.remove("X-Internal-Service-Token"))
+                    .build();
+            ServerWebExchange strippedExchange = exchange.mutate().request(strippedRequest).build();
+
+            if (validator.isSecured.test(strippedExchange.getRequest())) {
+                if (!strippedExchange.getRequest().getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
                     return onError(exchange, "Missing authorization header", HttpStatus.UNAUTHORIZED);
                 }
 
-                String authHeader = exchange.getRequest().getHeaders().get(HttpHeaders.AUTHORIZATION).get(0);
+                String authHeader = strippedExchange.getRequest().getHeaders().get(HttpHeaders.AUTHORIZATION).get(0);
                 if (authHeader != null && authHeader.startsWith("Bearer ")) {
                     authHeader = authHeader.substring(7);
                 }
                 try {
-                    // Validate token
                     jwtUtils.validateToken(authHeader);
-
                 } catch (Exception e) {
                     return onError(exchange, "Invalid access", HttpStatus.UNAUTHORIZED);
                 }
             }
-            return chain.filter(exchange);
+            return chain.filter(strippedExchange);
         });
     }
 
